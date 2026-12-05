@@ -19,6 +19,9 @@ class Visitor:
     def visit_assign(self, expression):
         raise NotImplementedError
 
+    def visit_logic(self, expression):
+        raise NotImplementedError
+
 
 class Expression:
     def accept(self, visitor):
@@ -75,3 +78,13 @@ class Assign(Expression):
 
     def accept(self, visitor):
         return visitor.visit_assign(self)
+
+
+class Logic(Expression):
+    def __init__(self, left, operator, right):
+        self.left = left
+        self.operator = operator
+        self.right = right
+
+    def accept(self, visitor):
+        return visitor.visit_logic(self)

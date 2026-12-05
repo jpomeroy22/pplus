@@ -13,9 +13,17 @@ class StatementVisitor:
     def visit_block_statement(self, statement):
         raise NotImplementedError
 
+    def visit_if_statement(self, statement):
+        raise NotImplementedError
+
+    def visit_while_statement(self, statement):
+        raise NotImplementedError
+    
+
 class Statement:
     def accept(self, visitor):
         raise NotImplementedError
+    
 
 class ExpressionStatement(Statement):
     def __init__(self, expression):
@@ -24,12 +32,14 @@ class ExpressionStatement(Statement):
     def accept(self, visitor):
         return visitor.visit_expression_statement(self)
 
+
 class PrintStatement(Statement):
     def __init__(self, expression):
         self.expression = expression
 
     def accept(self, visitor):
         return visitor.visit_print_statement(self)
+
 
 class LetStatement(Statement):
     def __init__(self, name, initializer):
@@ -39,9 +49,29 @@ class LetStatement(Statement):
     def accept(self, visitor):
         return visitor.visit_let_statement(self)
 
+
 class BlockStatement(Statement):
     def __init__(self, statements):
         self.statements = statements
 
     def accept(self, visitor):
         return visitor.visit_block_statement(self)
+
+
+class IfStatement(Statement):
+    def __init__(self, condition, then_branch, else_branch):
+        self.condition = condition
+        self.then_branch = then_branch
+        self.else_branch = else_branch
+
+    def accept(self, visitor):
+        return visitor.visit_if_statement(self)
+
+
+class WhileStatement(Statement):
+    def __init__(self, condition, body):
+        self.condition = condition
+        self.body = body
+
+    def accept(self, visitor):
+        return visitor.visit_while_statement(self)

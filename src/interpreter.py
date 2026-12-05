@@ -51,6 +51,16 @@ class Interpreter(Visitor, StatementVisitor):
         self.environment.assign(expression.name, value)
         return value
 
+    def visit_if_statement(self, statement):
+        if self.num_to_bool(self.evaluate(statement.condition)):
+            self.execute(statement.then_branch)
+        elif statement.else_branch is not None:
+            self.execute(statement.else_branch)
+
+    def visit_while_statement(self, statement):
+        while self.num_to_bool(self.evaluate(statement.condition)):
+            self.execute(statement.body)
+
     def visit_expression_statement(self, statement):
         self.evaluate(statement.expression)
 
@@ -72,9 +82,11 @@ class Interpreter(Visitor, StatementVisitor):
         return value
 
     def num_to_bool(self, value):
+        if value is None:
+            return False
         if value is True or value is False:
             return value
-        return value !=0
+        return value != 0
 
     def is_number(self, value):
         return isinstance(value, (int, float))
@@ -138,6 +150,16 @@ class Interpreter(Visitor, StatementVisitor):
             return left < right
         if operator.type == TokenType.LESS_EQUAL:
             return left <= right
+
+    def visit_logic(self, expression):
+        left = self.evaluate(expression.left)
+        if expression.operator.type == TokenType.OR:
+            if self.num_to_bool(left):
+                return left
+        else:
+            if not self.num_to_bool(left):
+                return left
+        return self.evaluate(expression.right)
 
     def is_equal(self, left, right):
         left_num = self.bool_to_num(left)

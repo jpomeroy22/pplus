@@ -1,0 +1,3 @@
+[line 1] Error: Expect '(' after 'for'.
+[line 1] Error: Expect ';' after expression.
+[exit code 65]

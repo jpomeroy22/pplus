@@ -1,7 +1,7 @@
 from token_type import TokenType
 from expression import *
 from error_handler import ErrorHandler
-from statement import ExpressionStatement, PrintStatement, LetStatement, BlockStatement
+from statement import *
 
 class ParseError(Exception):
     pass
@@ -101,7 +101,7 @@ class Parser:
         return self.assignment()
 
     def assignment(self):
-        expression = self.equality()
+        expression = self.logic_or()
 
         if self.match(TokenType.EQUAL):
             equals = self.previous()
@@ -112,6 +112,22 @@ class Parser:
                 return Assign(name, value)
 
             self.error(equals, "Invalid assignment target.")
+        return expression
+
+    def logic_or(self):
+        expression = self.logic_and()
+        while self.match(TokenType.OR):
+            operator = self.previous()
+            right = self.logic_and()
+            expression = Logic(expression, operator, right)
+        return expression
+
+    def logic_and(self):
+        expression = self.equality()
+        while self.match(TokenType.AND):
+            operator = self.previous()
+            right = self.equality()
+            expression = Logic(expression, operator, right)
         return expression
 
     def consume(self, type, message):
@@ -146,11 +162,71 @@ class Parser:
         return LetStatement(name, initializer)
 
     def statement(self):
+        if self.match(TokenType.FOR):
+            return self.for_statement()
+        if self.match(TokenType.IF):
+            return self.if_statement()
+        if self.match(TokenType.WHILE):
+            return self.while_statement()
         if self.match(TokenType.PRINT):
             return self.print_statement()
         if self.match(TokenType.LEFT_BRACE):
             return BlockStatement(self.block())
         return self.expression_statement()
+
+    def if_statement(self):
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.")
+        condition = self.expression()
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition.")
+
+        then_branch = self.statement()
+        else_branch = None
+        if self.match(TokenType.ELSE):
+            else_branch = self.statement()
+        return IfStatement(condition, then_branch, else_branch)
+
+    def while_statement(self):
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.")
+        condition = self.expression()
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after condition.")
+        body = self.statement()
+        return WhileStatement(condition, body)
+
+    def for_statement(self):
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.")
+
+        if self.match(TokenType.SEMICOLON):
+            initializer = None
+        elif self.match(TokenType.LET):
+            initializer = self.let_declaration()
+        else:
+            initializer = self.expression_statement()
+
+        if self.check(TokenType.SEMICOLON):
+            condition = None
+        else:
+            condition = self.expression()
+        self.consume(TokenType.SEMICOLON, "Expect ';' after loop condition.")
+
+        if self.check(TokenType.RIGHT_PAREN):
+            increment = None
+        else:
+            increment = self.expression()
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after for clauses.")
+
+        body = self.statement()
+
+        if increment is not None:
+            body = BlockStatement([body, ExpressionStatement(increment)])
+
+        if condition is None:
+            condition = Literal(True)
+        body = WhileStatement(condition, body)
+
+        if initializer is not None:
+            body = BlockStatement([initializer, body])
+
+        return body
 
     def block(self):
         statements = []
