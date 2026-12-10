@@ -18,6 +18,12 @@ class StatementVisitor:
 
     def visit_while_statement(self, statement):
         raise NotImplementedError
+
+    def visit_function_statement(self, statement):
+        raise NotImplementedError
+
+    def visit_return_statement(self, statement):
+        raise NotImplementedError
     
 
 class Statement:
@@ -75,3 +81,22 @@ class WhileStatement(Statement):
 
     def accept(self, visitor):
         return visitor.visit_while_statement(self)
+
+
+class FunctionStatement(Statement):
+    def __init__(self, name, params, body):
+        self.name = name
+        self.params = params
+        self.body = body
+
+    def accept(self, visitor):
+        return visitor.visit_function_statement(self)
+
+
+class ReturnStatement(Statement):
+    def __init__(self, keyword, value):
+        self.keyword = keyword
+        self.value = value
+
+    def accept(self, visitor):
+        return visitor.visit_return_statement(self)

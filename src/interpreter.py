@@ -3,6 +3,7 @@ from token_type import TokenType
 from error_handler import ErrorHandler
 from statement import StatementVisitor
 from environment import Environment, UndefinedVariableError
+from function import PPlusFunction, ReturnValue
 
 class InterpretError(Exception):
     def __init__(self, token, message):
@@ -70,6 +71,16 @@ class Interpreter(Visitor, StatementVisitor):
             print(value)
         else:
             print(self.make_text(value))
+
+    def visit_function_statement(self, statement):
+        function = PPlusFunction(statement, self.environment)
+        self.environment.define(statement.name.lexeme, function)
+
+    def visit_return_statement(self, statement):
+        value = None
+        if statement.value is not None:
+            value = self.evaluate(statement.value)
+        raise ReturnValue(value)
 
     def evaluate(self, expression):
         return expression.accept(self)
@@ -160,6 +171,17 @@ class Interpreter(Visitor, StatementVisitor):
             if not self.num_to_bool(left):
                 return left
         return self.evaluate(expression.right)
+
+    def visit_call(self, expression):
+        callee = self.evaluate(expression.callee)
+        arguments = []
+        for argument in expression.arguments:
+            arguments.append(self.evaluate(argument))
+        if not isinstance(callee, PPlusFunction):
+            raise InterpretError(expression.paren, "Can only call functions.")
+        if len(arguments) != callee.arity():
+            raise InterpretError(expression.paren, f"Expected {callee.arity()} arguments but got {len(arguments)}.")
+        return callee.call(self, arguments)
 
     def is_equal(self, left, right):
         left_num = self.bool_to_num(left)

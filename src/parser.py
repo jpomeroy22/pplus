@@ -10,6 +10,7 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
         self.current = 0
+        self.function_depth = 0
 
     def peek(self):
         return self.tokens[self.current]
@@ -63,7 +64,19 @@ class Parser:
             operator = self.previous()
             right = self.unary()
             return Unary(operator, right)
-        return self.primary()
+        return self.call()
+
+    def call(self):
+        expression = self.primary()
+        while self.match(TokenType.LEFT_PAREN):
+            arguments = []
+            if not self.check(TokenType.RIGHT_PAREN):
+                arguments.append(self.expression())
+                while self.match(TokenType.COMMA):
+                    arguments.append(self.expression())
+            paren = self.consume(TokenType.RIGHT_PAREN, "Expect ')' after arguments.")
+            expression = Call(expression, paren, arguments)
+        return expression
 
     def factor(self):
         expression = self.unary()
@@ -149,9 +162,26 @@ class Parser:
         return statements
 
     def declaration(self):
+        if self.match(TokenType.DEF):
+            return self.function_declaration()
         if self.match(TokenType.LET):
             return self.let_declaration()
         return self.statement()
+
+    def function_declaration(self):
+        name = self.consume(TokenType.IDENTIFIER, "Expect function name.")
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after function name.")
+        params = []
+        if not self.check(TokenType.RIGHT_PAREN):
+            params.append(self.consume(TokenType.IDENTIFIER, "Expect parameter name."))
+            while self.match(TokenType.COMMA):
+                params.append(self.consume(TokenType.IDENTIFIER, "Expect parameter name."))
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after parameters.")
+        self.consume(TokenType.LEFT_BRACE, "Expect '{' before function body.")
+        self.function_depth += 1
+        body = self.block()
+        self.function_depth -= 1
+        return FunctionStatement(name, params, body)
 
     def let_declaration(self):
         name = self.consume(TokenType.IDENTIFIER, "Expect variable name.")
@@ -162,6 +192,8 @@ class Parser:
         return LetStatement(name, initializer)
 
     def statement(self):
+        if self.match(TokenType.RETURN):
+            return self.return_statement()
         if self.match(TokenType.FOR):
             return self.for_statement()
         if self.match(TokenType.IF):
@@ -173,6 +205,16 @@ class Parser:
         if self.match(TokenType.LEFT_BRACE):
             return BlockStatement(self.block())
         return self.expression_statement()
+
+    def return_statement(self):
+        keyword = self.previous()
+        if self.function_depth == 0:
+            self.error(keyword, "Can't return from outside a function.")
+        value = None
+        if not self.check(TokenType.SEMICOLON):
+            value = self.expression()
+        self.consume(TokenType.SEMICOLON, "Expect ';' after return value.")
+        return ReturnStatement(keyword, value)
 
     def if_statement(self):
         self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.")

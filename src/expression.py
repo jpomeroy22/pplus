@@ -22,6 +22,9 @@ class Visitor:
     def visit_logic(self, expression):
         raise NotImplementedError
 
+    def visit_call(self, expression):
+        raise NotImplementedError
+
 
 class Expression:
     def accept(self, visitor):
@@ -88,3 +91,13 @@ class Logic(Expression):
 
     def accept(self, visitor):
         return visitor.visit_logic(self)
+
+
+class Call(Expression):
+    def __init__(self, callee, paren, arguments):
+        self.callee = callee
+        self.paren = paren
+        self.arguments = arguments
+
+    def accept(self, visitor):
+        return visitor.visit_call(self)
